@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+ <!-- Projeto: Ponto_Atacadao | Versao: v2.3 | Escopo: Controle de Ponto Individual (conta: eduortizata79@gmail.com) | Regras: Folgas 3 meses (FIFO), Turno como meta, Virada apos 00:00, Fuso local, Feriado remunerado sem trabalho -->
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>Controle de Ponto - Atacadão (v2.3)</title>
+ <style>
+ :root {
+ --bg-color: #121212;
+ --card-bg: #1e1e1e;
+ --text-color: #e0e0e0;
+ --accent-color: #03dac6;
+ --primary-color: #bb86fc;
+ --danger-color: #cf6679;
+ --warning-color: #ffb74d;
+ }
+
+ body {
+ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+ background-color: var(--bg-color);
+ color: var(--text-color);
+ margin: 0;
+ padding: 10px;
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ }
+
+ .container {
+ width: 100%;
+ max-width: 450px;
+ }
+
+ .ponto-principal, .card-saldos, .accordion-turnos {
+ background-color: var(--card-bg);
+ border-radius: 12px;
+ padding: 18px;
+ margin-bottom: 12px;
+ box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+ border: 1px solid #2c2c2c;
+ }
+
+ .ponto-principal h2, .card-saldos h3 {
+ margin-top: 0;
+ color: var(--primary-color);
+ font-size: 1.3rem;
+ text-align: center;
+ }
+
+ .aviso-aberto {
+ background: rgba(255, 183, 77, 0.14);
+ border: 1px solid var(--warning-color);
+ color: var(--warning-color);
+ border-radius: 8px;
+ padding: 7px 10px;
+ font-size: 0.8rem;
+ text-align: center;
+ margin-bottom: 12px;
+ font-weight: bold;
+ display: none;
+ }
+
+ .controle-data {
+ display: flex;
+ justify-content: center;
+ align-items: center;
+ gap: 6px;
+ margin-bottom: 10px;
+ flex-wrap: nowrap;
+ }
+
+ .controle-data input[type="date"] {
+ background: #2a2a2a;
+ border: 1px solid #444;
+ color: #fff;
+ padding: 6px 8px;
+ border-radius: 6px;
+ font-size: 0.95rem;
+ flex: 1;
+ min-width: 0;
+ text-align: center;
+ }
+
+ .btn-nav-data {
+ background-color: #2a2a2a;
+ border: 1px solid #444;
+ color: var(--accent-color);
+ padding: 6px 11px;
+ border-radius: 6px;
+ cursor: pointer;
+ font-weight: bold;
+ font-size: 1rem;
+ line-height: 1.2;
+ }
+
+ .btn-nav-data:active {
+ background-color: var(--accent-color);
+ color: #000;
+ }
+
+ .acoes-data {
+ display: flex;
+ justify-content: center;
+ align-items: center;
+ gap: 8px;
+ margin-bottom: 14px;
+ }
+
+ .btn-hoje {
+ flex: 1;
+ background-color: #252525;
+ border: 1px solid var(--primary-color);
+ color: var(--primary-color);
+ padding: 6px 10px;
+ border-radius: 6px;
+ cursor: pointer;
+ font-weight: bold;
+ font-size: 0.85rem;
+ }
+
+ .btn-hoje:active {
+ background-color: var(--primary-color);
+ color: #000;
+ }
+
+ .btn-excluir {
+ flex: 1;
+ background-color: transparent;
+ border: 1px solid var(--danger-color);
+ color: var(--danger-color);
+ padding: 6px 10px;
+ border-radius: 6px;
+ cursor: pointer;
+ font-weight: bold;
+ font-size: 0.85rem;
+ }
+
+ .tipo-dia-container {
+ display: grid;
+ grid-template-columns: 1fr 1fr;
+ gap: 6px;
+ margin-bottom: 12px;
+ }
+
+ .btn-tipo-dia {
+ background: #2a2a2a;
+ color: #aaa;
+ border: 1px solid #444;
+ padding: 8px 6px;
+ font-size: 0.76rem;
+ border-radius: 6px;
+ cursor: pointer;
+ font-weight: bold;
+ }
+
+ .btn-tipo-dia.active[data-tipo="dsr"] { background: #311b92; color: #fff; border-color: var(--primary-color); }
+ .btn-tipo-dia.active[data-tipo="feriado"] { background: #e65100; color: #fff; border-color: var(--warning-color); }
+ .btn-tipo-dia.active[data-tipo="folga_extra"] { background: #1b5e20; color: #fff; border-color: var(--accent-color); }
+ .btn-tipo-dia.active[data-tipo="feriado_folga"] { background: #3e2723; color: #ffe082; border-color: var(--warning-color); }
+
+ .botoes-ponto-grid {
+ display: grid;
+ grid-template-columns: 1fr 1fr;
+ gap: 10px;
+ margin-top: 15px;
+ }
+
+ .btn-ponto {
+ background-color: #2a2a2a;
+ color: var(--text-color);
+ border: 2px solid #3a3a3a;
+ padding: 14px 10px;
+ border-radius: 8px;
+ font-size: 0.95rem;
+ font-weight: bold;
+ cursor: pointer;
+ }
+
+ .btn-ponto:active {
+ background-color: var(--accent-color);
+ color: #000;
+ }
+
+ .manual-input-group {
+ margin-top: 15px;
+ display: flex;
+ gap: 8px;
+ justify-content: center;
+ }
+
+ .manual-input-group input {
+ background: #2a2a2a;
+ border: 1px solid #444;
+ color: #fff;
+ padding: 10px;
+ border-radius: 6px;
+ width: 80px;
+ text-align: center;
+ font-size: 1.1rem;
+ }
+
+ .manual-input-group select, .config-inline select {
+ background: #2a2a2a;
+ border: 1px solid #444;
+ color: #fff;
+ padding: 10px;
+ border-radius: 6px;
+ }
+
+ .grid-saldos {
+ display: grid;
+ grid-template-columns: 1fr 1fr;
+ gap: 10px;
+ text-align: center;
+ margin-top: 10px;
+ }
+
+ .banco-folgas-container {
+ grid-column: span 2;
+ background: #111;
+ padding: 10px;
+ border-radius: 8px;
+ margin-top: 5px;
+ font-size: 0.85rem;
+ border: 1px dashed #444;
+ display: flex;
+ flex-direction: column;
+ gap: 6px;
+ }
+
+ .banco-folgas-linha {
+ display: flex;
+ justify-content: space-around;
+ flex-wrap: wrap;
+ gap: 6px;
+ }
+
+ .folga-validade-info {
+ font-size: 0.78rem;
+ color: var(--warning-color);
+ border-top: 1px solid #2a2a2a;
+ padding-top: 6px;
+ }
+
+ .saldo-box {
+ background: #1a1a1a;
+ padding: 12px;
+ border-radius: 8px;
+ border: 1px solid #333;
+ }
+
+ .saldo-box div {
+ font-size: 0.8rem;
+ color: #aaa;
+ margin-bottom: 5px;
+ }
+
+ .saldo-box span {
+ font-size: 1.2rem;
+ font-weight: bold;
+ }
+
+ .saldo-positivo { color: var(--accent-color); }
+ .saldo-negativo { color: var(--danger-color); }
+ .text-warning { color: var(--warning-color); }
+
+ .config-inline {
+ display: flex;
+ justify-content: space-between;
+ align-items: center;
+ gap: 10px;
+ font-size: 0.85rem;
+ background: #1a1a1a;
+ padding: 8px 12px;
+ border-radius: 8px;
+ margin-bottom: 12px;
+ border: 1px solid #333;
+ }
+
+ .config-inline input {
+ background: #2a2a2a;
+ border: 1px solid #444;
+ color: #fff;
+ padding: 5px;
+ border-radius: 4px;
+ width: 45px;
+ text-align: center;
+ }
+
+ .accordion-header {
+ font-weight: bold;
+ cursor: pointer;
+ display: flex;
+ justify-content: space-between;
+ align-items: center;
+ color: var(--primary-color);
+ }
+
+ .accordion-content {
+ padding-top: 15px;
+ display: none;
+ }
+
+ .form-group {
+ margin-bottom: 12px;
+ display: flex;
+ flex-direction: column;
+ }
+
+ .form-group label {
+ margin-bottom: 5px;
+ font-size: 0.85rem;
+ }
+
+ .form-group input {
+ background: #2a2a2a;
+ border: 1px solid #444;
+ color: #fff;
+ padding: 8px;
+ border-radius: 6px;
+ }
+
+ .form-group input[readonly] {
+ background: #1a1a1a;
+ color: var(--accent-color);
+ border-color: #333;
+ font-weight: bold;
+ }
+
+ button.btn-block {
+ width: 100%;
+ background-color: var(--primary-color);
+ color: #000;
+ border: none;
+ padding: 12px;
+ border-radius: 6px;
+ font-weight: bold;
+ font-size: 1rem;
+ cursor: pointer;
+ }
+
+ .espelho-dia {
+ display: flex;
+ justify-content: space-around;
+ margin-top: 15px;
+ background: #1a1a1a;
+ padding: 10px;
+ border-radius: 8px;
+ }
+
+ .item-marcado {
+ display: flex;
+ flex-direction: column;
+ font-size: 0.8rem;
+ color: #aaa;
+ }
+
+ .item-marcado span {
+ font-size: 1.05rem;
+ color: var(--accent-color);
+ font-weight: bold;
+ margin-top: 4px;
+ }
+
+ .historico-item, .turno-lista-item {
+ display: flex;
+ justify-content: space-between;
+ align-items: center;
+ padding: 8px 0;
+ border-bottom: 1px solid #333;
+ font-size: 0.85rem;
+ }
+
+ .btn-mini-excluir {
+ background: transparent;
+ border: 1px solid var(--danger-color);
+ color: var(--danger-color);
+ padding: 2px 6px;
+ border-radius: 4px;
+ font-size: 0.75rem;
+ cursor: pointer;
+ }
+
+ .tag-status {
+ font-size: 0.7rem;
+ padding: 2px 5px;
+ border-radius: 4px;
+ margin-left: 5px;
+ font-weight: bold;
+ }
+ .tag-dsr { background: #311b92; color: #fff; }
+ .tag-feriado { background: #e65100; color: #fff; }
+ .tag-feriado-folga { background: #3e2723; color: #ffe082; border: 1px solid var(--warning-color); }
+ .tag-folga { background: #1b5e20; color: #fff; }
+ .tag-turno-info { background: #333; color: #bbb; border: 1px solid #444; }
+
+ .rodape-backup {
+ margin-top: 20px;
+ margin-bottom: 10px;
+ background-color: var(--card-bg);
+ border: 1px dashed #333;
+ border-radius: 8px;
+ padding: 12px;
+ display: flex;
+ justify-content: space-between;
+ gap: 10px;
+ width: 100%;
+ box-sizing: border-box;
+ }
+
+ .btn-backup {
+ flex: 1;
+ background: #252525;
+ color: #bbb;
+ border: 1px solid #444;
+ padding: 8px;
+ font-size: 0.8rem;
+ border-radius: 6px;
+ cursor: pointer;
+ font-weight: bold;
+ }
+
+ .btn-backup:active {
+ background: #333;
+ color: #fff;
+ }
+
+ .assinatura-projeto {
+ margin-top: 8px;
+ margin-bottom: 20px;
+ text-align: center;
+ font-size: 0.72rem;
+ color: #666;
+ }
+ </style>
+</head>
+<body>
+
+ <div class="container">
+
+  <div class="ponto-principal">
+   <div id="aviso-dia-aberto" class="aviso-aberto"></div>
+
+   <div class="controle-data">
+    <button class="btn-nav-data" onclick="navegarDia(-1)" title="Dia anterior">◀</button>
+    <input type="date" id="data-ponto" onchange="mudarDataTrabalho()">
+    <button class="btn-nav-data" onclick="navegarDia(1)" title="Próximo dia">▶</button>
+   </div>
+
+   <div class="acoes-data">
+    <button class="btn-hoje" onclick="irParaHoje()" title="Voltar para o dia de hoje">📅 Hoje</button>
+    <button class="btn-excluir" onclick="excluirLancamentosDoDia()" title="Apagar lançamentos deste dia">🗑️ Limpar Dia</button>
+   </div>
+
+   <div class="tipo-dia-container">
+    <button class="btn-tipo-dia" data-tipo="dsr" onclick="definirTipoDia('dsr')">📅 Folga DSR</button>
+    <button class="btn-tipo-dia" data-tipo="feriado" onclick="definirTipoDia('feriado')">🔥 Feriado Trab.</button>
+    <button class="btn-tipo-dia" data-tipo="folga_extra" onclick="definirTipoDia('folga_extra')">🎉 Usar Folga Extra</button>
+    <button class="btn-tipo-dia" data-tipo="feriado_folga" onclick="definirTipoDia('feriado_folga')">🎄 Feriado (Folga)</button>
+   </div>
+
+   <div class="espelho-dia">
+    <div class="item-marcado">Entrada<span id="view-entrada">--:--</span></div>
+    <div class="item-marcado">Almoço S.<span id="view-alm-sai">--:--</span></div>
+    <div class="item-marcado">Almoço R.<span id="view-alm-ret">--:--</span></div>
+    <div class="item-marcado">Saída<span id="view-saida">--:--</span></div>
+   </div>
+
+   <div class="botoes-ponto-grid">
+    <button class="btn-ponto" onclick="marcarHoraAtual('entrada')">👇 Entrar</button>
+    <button class="btn-ponto" onclick="marcarHoraAtual('almSaida')">☕ Almoço</button>
+    <button class="btn-ponto" onclick="marcarHoraAtual('almRetorno')">💪 Voltar</button>
+    <button class="btn-ponto" onclick="marcarHoraAtual('saida')">👋 Sair</button>
+   </div>
+
+   <div class="manual-input-group">
+    <select id="tipo-marcacao">
+     <option value="entrada">Entrada</option>
+     <option value="almSaida">Almoço (S)</option>
+     <option value="almRetorno">Almoço (R)</option>
+     <option value="saida">Saída</option>
+    </select>
+    <input type="text" id="hora-manual" placeholder="00:00" inputmode="numeric" maxlength="5" onkeyup="mascaraHora(this)">
+    <button class="btn-ponto" style="padding: 0 15px;" onclick="salvarManual()">Salvar</button>
+   </div>
+  </div>
+
+  <div class="config-inline">
+   <div>
+    Início do Mês (Dia):
+    <input type="number" id="config-dia-inicio" min="1" max="31" value="1" onchange="salvarDiaInicio(this.value)">
+   </div>
+   <div>
+    Turno (Meta):
+    <select id="select-turno-ativo" onchange="mudarTurnoAtivo(this.value)">
+     <option value="padrao">Padrão (8h)</option>
+    </select>
+   </div>
+  </div>
+
+  <div class="card-saldos">
+   <h3>Saldos do Período</h3>
+   <div class="grid-saldos">
+    <div class="saldo-box">
+     <div>Horas no Dia</div>
+     <span id="saldo-dia">00:00</span>
+    </div>
+    <div class="saldo-box">
+     <div>Saldo Acumulado</div>
+     <span id="saldo-acumulado" class="saldo-positivo">00:00</span>
+    </div>
+
+    <div class="banco-folgas-container">
+     <div class="banco-folgas-linha">
+      <div>Conquistadas: <b id="folgas-ganhas" class="saldo-positivo">0</b></div>
+      <div>Utilizadas: <b id="folgas-gastas" class="text-warning">0</b></div>
+      <div>Disponível: <b id="folgas-saldo" style="color:#fff">0</b></div>
+     </div>
+     <div id="folgas-validade" class="folga-validade-info" style="display: none;"></div>
+    </div>
+   </div>
+  </div>
+
+  <div class="accordion-turnos">
+   <div class="accordion-header" onclick="toggleSecao('conteudo-historico', 'seta-hist')">
+    📋 Histórico do Mês Atual <span id="seta-hist">▼</span>
+   </div>
+   <div class="accordion-content" id="conteudo-historico">
+    <div id="lista-historico"></div>
+   </div>
+  </div>
+
+  <div class="accordion-turnos">
+   <div class="accordion-header" onclick="toggleSecao('conteudo-turnos', 'seta-turno')">
+    ⚙️ Gerenciar Turnos e Carga Horária (Meta) <span id="seta-turno">▼</span>
+   </div>
+   <div class="accordion-content" id="conteudo-turnos">
+    <div class="form-group">
+     <label>Nome do Turno:</label>
+     <input type="text" id="nome-turno" placeholder="Ex: Comercial 44h">
+    </div>
+    <div class="form-group">
+     <label>Hora Entrada (referência):</label>
+     <input type="text" id="turno-ent" placeholder="08:00" inputmode="numeric" maxlength="5" onkeyup="mascaraHora(this)">
+    </div>
+    <div class="form-group">
+     <label>Saída Almoço (referência):</label>
+     <input type="text" id="turno-alm-s" placeholder="12:00" inputmode="numeric" maxlength="5" onkeyup="mascaraHora(this)">
+    </div>
+    <div class="form-group">
+     <label>Retorno Almoço (referência):</label>
+     <input type="text" id="turno-alm-r" placeholder="13:00" inputmode="numeric" maxlength="5" onkeyup="mascaraHora(this)">
+    </div>
+    <div class="form-group">
+     <label>Hora Saída (referência):</label>
+     <input type="text" id="turno-sai" placeholder="18:00" inputmode="numeric" maxlength="5" onkeyup="mascaraHora(this)">
+    </div>
+    <div class="form-group">
+     <label>Carga Horária Diária Computada (Meta):</label>
+     <input type="text" id="turno-carga" placeholder="Preencha os horários acima..." readonly>
+    </div>
+    <button class="btn-block" onclick="salvarConfigTurno()">Salvar Novo Turno</button>
+
+    <h4 style="margin-top: 20px; border-top: 1px solid #333; padding-top: 15px; color: var(--primary-color);">Turnos Cadastrados:</h4>
+    <div id="lista-turnos-cadastrados"></div>
+   </div>
+  </div>
+
+  <input type="file" id="input-file-backup" accept=".txt" style="display: none;" onchange="importarBackupDoArquivo(this)">
+
+  <div class="rodape-backup">
+   <button class="btn-backup" onclick="exportarBackupParaTexto()">📥 Exportar Backup</button>
+   <button class="btn-backup" onclick="document.getElementById('input-file-backup').click()">📤 Importar Backup</button>
+  </div>
+
+  <div class="assinatura-projeto">
+   Ponto_Atacadão v2.3 • conta: eduortizata79@gmail.com • Último teste: 25/12/2026
+  </div>
+
+  <div style="margin-top: 15px; margin-bottom: 15px; text-align: center; border-top: 1px solid #222; padding-top: 15px;">
+   <button onclick="limparTodoSistema()" style="background: transparent; border: none; color: #555; font-size: 0.75rem; cursor: pointer; text-decoration: underline;">
+    ⚠️ Zerar Todo o Histórico e Sistema
+   </button>
+  </div>
+
+ </div>
+
+ <script>
+ function getHojeLocalIso() {
+  let d = new Date();
+  let ano = d.getFullYear();
+  let mes = String(d.getMonth() + 1).padStart(2, '0');
+  let dia = String(d.getDate()).padStart(2, '0');
+  return `${ano}-${mes}-${dia}`;
+ }
+
+ function formatarDataBr(isoStr) {
+  let partes = isoStr.split('-');
+  if (partes.length !== 3) return isoStr;
+  return `${partes[2]}/${partes[1]}/${partes[0]}`;
+ }
+
+ function diaEstaEmAberto(m) {
+  if (!m) return false;
+  let temInicio = !!(m.entrada || m.almSaida || m.almRetorno);
+  return temInicio && !m.saida && m.tipoDia !== 'dsr' && m.tipoDia !== 'folga_extra' && m.tipoDia !== 'feriado_folga';
+ }
+
+ let hojeReal = getHojeLocalIso();
+ let dataSelecionada = localStorage.getItem('ponto_data_trabalho_ativa') || hojeReal;
+
+ if (dataSelecionada !== hojeReal) {
+  let mAnterior = JSON.parse(localStorage.getItem(`ponto_${dataSelecionada}`)) || null;
+  if (!diaEstaEmAberto(mAnterior)) {
+   dataSelecionada = hojeReal;
+   localStorage.setItem('ponto_data_trabalho_ativa', hojeReal);
+  }
+ } else {
+  localStorage.setItem('ponto_data_trabalho_ativa', hojeReal);
+ }
+
+ document.getElementById('data-ponto').value = dataSelecionada;
+
+ window.onload = function() {
+  carregarDiaInicio();
+  carregarTurnos();
+  atualizarPainelCompleto();
+
+  document.getElementById('turno-ent').addEventListener('keyup', calcularCargaDoFormulario);
+  document.getElementById('turno-alm-s').addEventListener('keyup', calcularCargaDoFormulario);
+  document.getElementById('turno-alm-r').addEventListener('keyup', calcularCargaDoFormulario);
+  document.getElementById('turno-sai').addEventListener('keyup', calcularCargaDoFormulario);
+ };
+
+ function mudarDataTrabalho() {
+  dataSelecionada = document.getElementById('data-ponto').value;
+  localStorage.setItem('ponto_data_trabalho_ativa', dataSelecionada);
+  atualizarPainelCompleto();
+ }
+
+ function navegarDia(delta) {
+  let d = new Date(dataSelecionada + 'T12:00:00');
+  d.setDate(d.getDate() + delta);
+  let ano = d.getFullYear();
+  let mes = String(d.getMonth() + 1).padStart(2, '0');
+  let dia = String(d.getDate()).padStart(2, '0');
+  dataSelecionada = `${ano}-${mes}-${dia}`;
+  document.getElementById('data-ponto').value = dataSelecionada;
+  localStorage.setItem('ponto_data_trabalho_ativa', dataSelecionada);
+  atualizarPainelCompleto();
+ }
+
+ function irParaHoje() {
+  dataSelecionada = getHojeLocalIso();
+  document.getElementById('data-ponto').value = dataSelecionada;
+  localStorage.setItem('ponto_data_trabalho_ativa', dataSelecionada);
+  atualizarPainelCompleto();
+ }
+
+ function mascaraHora(input) {
+  let v = input.value.replace(/\D/g, "");
+  if (v.length > 2) v = v.substring(0, 2) + ":" + v.substring(2, 4);
+  input.value = v;
+ }
+
+ function getMarcacoesData(dataIso) {
+  let ativoAgora = document.getElementById('select-turno-ativo') ? document.getElementById('select-turno-ativo').value : 'padrao';
+  let dados = JSON.parse(localStorage.getItem(`ponto_${dataIso}`)) || {
+   entrada:'', almSaida:'', almRetorno:'', saida:'', tipoDia: 'normal', turnoAtivo: ativoAgora
+  };
+  if (!dados.hasOwnProperty('turnoAtivo')) {
+   dados.turnoAtivo = ativoAgora;
+  }
+  return dados;
+ }
+
+ function excluirLancamentosDoDia() {
+  let confirmacao = confirm("Tem certeza que deseja apagar permanentemente todas as marcações do dia selecionado?");
+  if (confirmacao) {
+   localStorage.removeItem(`ponto_${dataSelecionada}`);
+   let hoje = getHojeLocalIso();
+   if (dataSelecionada !== hoje) {
+    localStorage.setItem('ponto_data_trabalho_ativa', hoje);
+   }
+   atualizarPainelCompleto();
+  }
+ }
+
+ function definirTipoDia(tipo) {
+  let m = getMarcacoesData(dataSelecionada);
+  m.tipoDia = (m.tipoDia === tipo) ? 'normal' : tipo;
+  localStorage.setItem(`ponto_${dataSelecionada}`, JSON.stringify(m));
+  atualizarPainelCompleto();
+ }
+
+ function marcarHoraAtual(tipo) {
+  let marcacoes = getMarcacoesData(dataSelecionada);
+  let agora = new Date();
+  marcacoes[tipo] = String(agora.getHours()).padStart(2, '0') + ':' + String(agora.getMinutes()).padStart(2, '0');
+
+  marcacoes.turnoAtivo = document.getElementById('select-turno-ativo').value;
+  localStorage.setItem(`ponto_${dataSelecionada}`, JSON.stringify(marcacoes));
+
+  if (tipo === 'saida') {
+   localStorage.setItem('ponto_data_trabalho_ativa', getHojeLocalIso());
+  } else {
+   localStorage.setItem('ponto_data_trabalho_ativa', dataSelecionada);
+  }
+
+  atualizarPainelCompleto();
+ }
+
+ function salvarManual() {
+  let tipo = document.getElementById('tipo-marcacao').value;
+  let hora = document.getElementById('hora-manual').value;
+  if (hora.length !== 5) { alert('Digite no formato 00:00'); return; }
+
+  let marcacoes = getMarcacoesData(dataSelecionada);
+  marcacoes[tipo] = hora;
+  marcacoes.turnoAtivo = document.getElementById('select-turno-ativo').value;
+
+  localStorage.setItem(`ponto_${dataSelecionada}`, JSON.stringify(marcacoes));
+
+  if (tipo === 'saida') {
+   localStorage.setItem('ponto_data_trabalho_ativa', getHojeLocalIso());
+  } else {
+   localStorage.setItem('ponto_data_trabalho_ativa', dataSelecionada);
+  }
+
+  document.getElementById('hora-manual').value = '';
+  atualizarPainelCompleto();
+ }
+
+ function calcularMinutosTrabalhados(m) {
+  if (m.tipoDia === 'dsr' || m.tipoDia === 'folga_extra' || m.tipoDia === 'feriado_folga') return 0;
+  if (!m.entrada || !m.saida) return 0;
+
+  let minEnt = convMin(m.entrada);
+  let minAlmS = m.almSaida ? convMin(m.almSaida) : 0;
+  let minAlmR = m.almRetorno ? convMin(m.almRetorno) : 0;
+  let minSai = convMin(m.saida);
+
+  if (m.almSaida && m.almRetorno) {
+   let aS = minAlmS;
+   if (aS < minEnt) aS += 1440;
+
+   let aR = minAlmR;
+   while (aR < aS) aR += 1440;
+
+   let sai = minSai;
+   while (sai < aR) sai += 1440;
+
+   return (aS - minEnt) + (sai - aR);
+  }
+
+  let saiDireta = minSai;
+  if (saiDireta < minEnt) saiDireta += 1440;
+  return saiDireta - minEnt;
+ }
+
+ function convMin(hStr) {
+  if (!hStr) return 0;
+  let [h, m] = hStr.split(':').map(Number);
+  return (h * 60) + m;
+ }
+
+ function minParaString(totalMin) {
+  let sinal = totalMin < 0 ? "-" : "";
+  let absMin = Math.abs(totalMin);
+  let h = Math.floor(absMin / 60);
+  let m = absMin % 60;
+  return `${sinal}${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+ }
+
+ function atualizarPainelCompleto() {
+  let m = getMarcacoesData(dataSelecionada);
+  document.getElementById('view-entrada').innerText = m.entrada || '--:--';
+  document.getElementById('view-alm-sai').innerText = m.almSaida || '--:--';
+  document.getElementById('view-alm-ret').innerText = m.almRetorno || '--:--';
+  document.getElementById('view-saida').innerText = m.saida || '--:--';
+
+  let avisoAberto = document.getElementById('aviso-dia-aberto');
+  if (diaEstaEmAberto(m) && dataSelecionada !== getHojeLocalIso()) {
+   avisoAberto.innerText = `⚠️ Jornada em aberto de ${formatarDataBr(dataSelecionada)} (registre a saída para virar o dia)`;
+   avisoAberto.style.display = 'block';
+  } else {
+   avisoAberto.style.display = 'none';
+  }
+
+  if (m.turnoAtivo) {
+   let selectTurno = document.getElementById('select-turno-ativo');
+   if (selectTurno.querySelector(`option[value="${m.turnoAtivo}"]`)) {
+    selectTurno.value = m.turnoAtivo;
+    localStorage.setItem('turno_ativo_id', m.turnoAtivo);
+   }
+  }
+
+  document.querySelectorAll('.btn-tipo-dia').forEach(btn => btn.classList.remove('active'));
+  if (m.tipoDia && m.tipoDia !== 'normal') {
+   const botaoAtivo = document.querySelector(`.btn-tipo-dia[data-tipo="${m.tipoDia}"]`);
+   if (botaoAtivo) botaoAtivo.classList.add('active');
+  }
+
+  let minutesHoje = calcularMinutosTrabalhados(m);
+  document.getElementById('saldo-dia').innerText = minParaString(minutesHoje);
+
+  calcularSaldosEHistorico();
+  calcularBancoFolgasGlobal();
+ }
+
+ function calcularBancoFolgasGlobal() {
+  let registros = [];
+  for (let i = 0; i < localStorage.length; i++) {
+   let chave = localStorage.key(i);
+   if (chave && /^ponto_\d{4}-\d{2}-\d{2}$/.test(chave)) {
+    let dataIso = chave.replace('ponto_', '');
+    try {
+     let dados = JSON.parse(localStorage.getItem(chave));
+     if (dados && (dados.tipoDia === 'feriado' || dados.tipoDia === 'folga_extra')) {
+      registros.push({ dataIso, tipoDia: dados.tipoDia });
+     }
+    } catch (e) {}
+   }
+  }
+
+  registros.sort((a, b) => a.dataIso.localeCompare(b.dataIso));
+
+  let hojeStr = getHojeLocalIso();
+  let hojeData = new Date(hojeStr + 'T12:00:00');
+
+  let folgasConquistadas = [];
+  let totalUtilizadas = 0;
+  let totalVencidas = 0;
+
+  for (let reg of registros) {
+   let dataReg = new Date(reg.dataIso + 'T12:00:00');
+
+   if (reg.tipoDia === 'feriado') {
+    let expira = new Date(dataReg);
+    expira.setMonth(expira.getMonth() + 3);
+    folgasConquistadas.push({
+     dataIso: reg.dataIso,
+     expiraData: expira,
+     usada: false,
+     vencida: false
+    });
+   } else if (reg.tipoDia === 'folga_extra') {
+    totalUtilizadas++;
+    let encontrada = folgasConquistadas.find(f => !f.usada && f.dataIso <= reg.dataIso && dataReg <= f.expiraData);
+    if (!encontrada) {
+     encontrada = folgasConquistadas.find(f => !f.usada);
+    }
+    if (encontrada) {
+     encontrada.usada = true;
+    }
+   }
+  }
+
+  let disponiveis = [];
+  for (let f of folgasConquistadas) {
+   if (!f.usada) {
+    if (hojeData > f.expiraData) {
+     f.vencida = true;
+     totalVencidas++;
+    } else {
+     disponiveis.push(f);
+    }
+   }
+  }
+
+  document.getElementById('folgas-ganhas').innerText = folgasConquistadas.length;
+  document.getElementById('folgas-gastas').innerText = totalUtilizadas;
+  document.getElementById('folgas-saldo').innerText = disponiveis.length;
+
+  let divValidade = document.getElementById('folgas-validade');
+  let mensagens = [];
+
+  if (disponiveis.length > 0) {
+   let proxima = disponiveis[0];
+   let diffDias = Math.ceil((proxima.expiraData - hojeData) / (1000 * 60 * 60 * 24));
+   let expStr = `${String(proxima.expiraData.getDate()).padStart(2, '0')}/${String(proxima.expiraData.getMonth() + 1).padStart(2, '0')}/${proxima.expiraData.getFullYear()}`;
+   mensagens.push(`⏳ Próxima a vencer: ${expStr} (${diffDias} ${diffDias === 1 ? 'dia' : 'dias'})`);
+  }
+
+  if (totalVencidas > 0) {
+   mensagens.push(`⚠️ ${totalVencidas} ${totalVencidas === 1 ? 'folga vencida' : 'folgas vencidas'} (+3 meses)`);
+  }
+
+  if (mensagens.length > 0) {
+   divValidade.innerHTML = mensagens.join(' | ');
+   divValidade.style.display = 'block';
+  } else {
+   divValidade.style.display = 'none';
+  }
+ }
+
+ function calcularCargaDoFormulario() {
+  let ent = document.getElementById('turno-ent').value;
+  let alms = document.getElementById('turno-alm-s').value;
+  let almr = document.getElementById('turno-alm-r').value;
+  let sai = document.getElementById('turno-sai').value;
+
+  if (ent.length === 5 && sai.length === 5) {
+   let minEnt = convMin(ent);
+   let minAlmS = alms.length === 5 ? convMin(alms) : 0;
+   let minAlmr = almr.length === 5 ? convMin(almr) : 0;
+   let minSai = convMin(sai);
+
+   let totalCarga = 0;
+   if (alms.length === 5 && almr.length === 5) {
+    let aS = minAlmS < minEnt ? minAlmS + 1440 : minAlmS;
+    let aR = minAlmr;
+    while (aR < aS) aR += 1440;
+    let sF = minSai;
+    while (sF < aR) sF += 1440;
+    totalCarga = (aS - minEnt) + (sF - aR);
+   } else {
+    let sF = minSai < minEnt ? minSai + 1440 : minSai;
+    totalCarga = sF - minEnt;
+   }
+
+   document.getElementById('turno-carga').value = `${totalCarga} min (${minParaString(totalCarga)}h)`;
+   return totalCarga;
+  }
+  document.getElementById('turno-carga').value = '';
+  return 0;
+ }
+
+ function calcularSaldosEHistorico() {
+  let diaInicio = parseInt(localStorage.getItem('config_dia_inicio')) || 1;
+  let turnos = JSON.parse(localStorage.getItem('turnos_cadastrados')) || [];
+
+  let dAtual = new Date(dataSelecionada + 'T12:00:00');
+  let ano = dAtual.getFullYear(), mes = dAtual.getMonth();
+
+  let dataInicioPeriodo = new Date(ano, mes, diaInicio, 12, 0, 0);
+  if (dAtual.getDate() < diaInicio) dataInicioPeriodo.setMonth(dataInicioPeriodo.getMonth() - 1);
+
+  let dataFimPeriodo = new Date(dataInicioPeriodo);
+  dataFimPeriodo.setMonth(dataFimPeriodo.getMonth() + 1);
+  dataFimPeriodo.setDate(dataFimPeriodo.getDate() - 1);
+
+  let saldoAcumulado = 0;
+  let listaHtml = '';
+  let cursor = new Date(dataInicioPeriodo);
+
+  while (cursor <= dataFimPeriodo) {
+   let cAno = cursor.getFullYear();
+   let cMes = String(cursor.getMonth() + 1).padStart(2, '0');
+   let cDia = String(cursor.getDate()).padStart(2, '0');
+   let isoStr = `${cAno}-${cMes}-${cDia}`;
+
+   let m = getMarcacoesData(isoStr);
+   let trabalhado = calcularMinutosTrabalhados(m);
+
+   let cargaPadraoComum = 480;
+   let tId = m.turnoAtivo || 'padrao';
+   let nomeTurnoTag = 'Padrão';
+
+   if (tId !== 'padrao' && turnos[tId]) {
+    cargaPadraoComum = parseInt(turnos[tId].carga);
+    nomeTurnoTag = turnos[tId].nome;
+   }
+
+   let sDia = 0;
+   let labelExtra = '';
+
+   if (m.tipoDia === 'dsr') {
+    sDia = 0;
+    labelExtra = '<span class="tag-status tag-dsr">DSR</span>';
+   } else if (m.tipoDia === 'folga_extra') {
+    sDia = 0;
+    labelExtra = '<span class="tag-status tag-folga">FOLGA REVERTIDA</span>';
+   } else if (m.tipoDia === 'feriado_folga') {
+    sDia = 0;
+    labelExtra = '<span class="tag-status tag-feriado-folga">FERIADO FOLGA</span>';
+   } else if (m.tipoDia === 'feriado') {
+    let cargaFeriado = 360;
+    sDia = (m.entrada && m.saida) ? (trabalhado - cargaFeriado) : 0;
+    labelExtra = '<span class="tag-status tag-feriado">FERIADO (6h)</span>';
+   } else {
+    let diaFechado = !!(m.entrada && m.saida);
+    sDia = diaFechado ? (trabalhado - cargaPadraoComum) : 0;
+   }
+
+   let mudouAlgo = m.entrada || m.saida || m.tipoDia !== 'normal';
+   if (mudouAlgo) {
+    saldoAcumulado += sDia;
+    let statusAberto = diaEstaEmAberto(m) ? ' <span class="tag-status" style="background:#5d4037;color:#ffb74d;">EM ABERTO</span>' : '';
+    listaHtml += `<div class="historico-item">
+     <span><b>${cursor.getDate()}/${cursor.getMonth()+1}</b>: ${m.entrada||'--'} | ${m.saida||'--'} <span class="tag-status tag-turno-info">${nomeTurnoTag}</span> ${labelExtra}${statusAberto}</span>
+     <span class="${sDia >= 0 ? 'saldo-positivo':'saldo-negativo'}">${minParaString(sDia)}</span>
+    </div>`;
+   }
+   cursor.setDate(cursor.getDate() + 1);
+  }
+
+  document.getElementById('lista-historico').innerHTML = listaHtml || '<div style="font-size:0.85rem;color:#888;">Nenhum registro no período.</div>';
+
+  let totalElement = document.getElementById('saldo-acumulado');
+  totalElement.innerText = minParaString(saldoAcumulado);
+  totalElement.className = saldoAcumulado >= 0 ? 'saldo-positivo' : 'saldo-negativo';
+ }
+
+ function salvarDiaInicio(val) {
+  localStorage.setItem('config_dia_inicio', val);
+  atualizarPainelCompleto();
+ }
+
+ function mudarTurnoAtivo(val) {
+  localStorage.setItem('turno_ativo_id', val);
+  let m = getMarcacoesData(dataSelecionada);
+  m.turnoAtivo = val;
+  localStorage.setItem(`ponto_${dataSelecionada}`, JSON.stringify(m));
+  atualizarPainelCompleto();
+ }
+
+ function carregarDiaInicio() {
+  let dia = localStorage.getItem('config_dia_inicio') || 1;
+  document.getElementById('config-dia-inicio').value = dia;
+ }
+
+ function salvarConfigTurno() {
+  let nome = document.getElementById('nome-turno').value;
+  let carga = calcularCargaDoFormulario();
+  let ent = document.getElementById('turno-ent').value;
+  let alms = document.getElementById('turno-alm-s').value;
+  let almr = document.getElementById('turno-alm-r').value;
+  let sai = document.getElementById('turno-sai').value;
+
+  if (!nome || carga <= 0) { alert('O nome do turno e horários válidos são obrigatórios.'); return; }
+
+  let turnos = JSON.parse(localStorage.getItem('turnos_cadastrados')) || [];
+  turnos.push({ nome, carga, ent, alms, almr, sai });
+  localStorage.setItem('turnos_cadastrados', JSON.stringify(turnos));
+
+  document.getElementById('nome-turno').value = '';
+  document.getElementById('turno-ent').value = '';
+  document.getElementById('turno-alm-s').value = '';
+  document.getElementById('turno-alm-r').value = '';
+  document.getElementById('turno-sai').value = '';
+  document.getElementById('turno-carga').value = '';
+
+  alert('Turno salvo!');
+  carregarTurnos();
+  atualizarPainelCompleto();
+ }
+
+ function carregarTurnos() {
+  let turnos = JSON.parse(localStorage.getItem('turnos_cadastrados')) || [];
+  let select = document.getElementById('select-turno-ativo');
+  let listaDiv = document.getElementById('lista-turnos-cadastrados');
+
+  select.innerHTML = '<option value="padrao">Padrão (8h)</option>';
+  listaDiv.innerHTML = '';
+
+  turnos.forEach((t, i) => {
+   select.innerHTML += `<option value="${i}">${t.nome} (${minParaString(t.carga)}h)</option>`;
+   listaDiv.innerHTML += `
+    <div class="turno-lista-item">
+     <span><b>${t.nome}</b> (${minParaString(t.carga)}h)</span>
+     <button class="btn-mini-excluir" onclick="excluirTurno(${i})">❌ Excluir</button>
+    </div>`;
+  });
+
+  let ativo = localStorage.getItem('turno_ativo_id') || 'padrao';
+  select.value = ativo;
+ }
+
+ function excluirTurno(index) {
+  let confirmacao = confirm("Deseja mesmo excluir este turno? Dias associados a ele voltarão ao padrão de 8h.");
+  if (confirmacao) {
+   let turnos = JSON.parse(localStorage.getItem('turnos_cadastrados')) || [];
+   turnos.splice(index, 1);
+   localStorage.setItem('turnos_cadastrados', JSON.stringify(turnos));
+
+   let ativo = localStorage.getItem('turno_ativo_id');
+   if (ativo == index) localStorage.setItem('turno_ativo_id', 'padrao');
+
+   carregarTurnos();
+   atualizarPainelCompleto();
+  }
+ }
+
+ function exportarBackupParaTexto() {
+  let dadosBackup = {};
+  for (let i = 0; i < localStorage.length; i++) {
+   let chave = localStorage.key(i);
+   if (chave.startsWith('ponto_') || chave === 'turnos_cadastrados' || chave === 'turno_ativo_id' || chave === 'config_dia_inicio') {
+    dadosBackup[chave] = localStorage.getItem(chave);
+   }
+  }
+
+  let stringDados = JSON.stringify(dadosBackup);
+  let blob = new Blob([stringDados], { type: "text/plain;charset=utf-8" });
+  let link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `backup_ponto_${getHojeLocalIso()}.txt`;
+  link.click();
+ }
+
+ function importarBackupDoArquivo(input) {
+  let arquivo = input.files[0];
+  if (!arquivo) return;
+
+  let leitor = new FileReader();
+  leitor.onload = function(e) {
+   try {
+    let dadosImportados = JSON.parse(e.target.result);
+    if (Object.keys(dadosImportados).length === 0) {
+     alert("Arquivo de backup inválido ou vazio.");
+     return;
+    }
+
+    if (confirm("Isso irá mesclar os dados do arquivo com o seu dispositivo. Deseja continuar?")) {
+     for (let chave in dadosImportados) {
+      localStorage.setItem(chave, dadosImportados[chave]);
+     }
+     alert("Backup restaurado e sincronizado com sucesso!");
+     window.location.reload();
+    }
+   } catch (err) {
+    alert("Erro ao ler o arquivo de backup. Certifique-se de que é o arquivo .txt gerado pelo aplicativo.");
+   }
+  };
+  leitor.readAsText(arquivo);
+ }
+
+ function limparTodoSistema() {
+  let conf1 = confirm("ATENÇÃO: Isso apagará permanentemente TODAS as suas marcações de ponto e turnos cadastrados!");
+  if (conf1) {
+   let conf2 = confirm("Tem CERTEZA absoluta? Você perderá todo o histórico atual do banco de horas.");
+   if (conf2) {
+    localStorage.clear();
+    alert("Sistema reiniciado com sucesso!");
+    window.location.reload();
+   }
+  }
+ }
+
+ function toggleSecao(id, idSeta) {
+  let content = document.getElementById(id);
+  let seta = document.getElementById(idSeta);
+  if (content.style.display === "block") {
+   content.style.display = "none";
+   seta.innerText = "▼";
+  } else {
+   content.style.display = "block";
+   seta.innerText = "▲";
+  }
+ }
+ </script>
+</body>
+</html>

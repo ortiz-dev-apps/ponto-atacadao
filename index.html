@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
- <!-- Projeto: Ponto_Atacadao | Versao: v2.3 | Escopo: Controle de Ponto Individual (conta: eduortizata79@gmail.com) | Regras: Folgas 3 meses (FIFO), Turno como meta, Virada apos 00:00, Fuso local, Feriado remunerado sem trabalho -->
+ <!-- Projeto: Ponto_Atacadao | Versao: v2.4 | Escopo: Controle de Ponto Individual | Regras: Folgas 3 meses (FIFO), Turno como meta, Virada apos 00:00, Fuso local, Feriado remunerado sem trabalho, Atestado (dia inteiro) e Abono de horas (atestado parcial) -->
  <meta charset="UTF-8">
  <meta name="viewport" content="width=device-width, initial-scale=1.0">
- <title>Controle de Ponto - Atacadão (v2.3)</title>
+ <title>Controle de Ponto - Atacadão (v2.4)</title>
  <style>
  :root {
  --bg-color: #121212;
@@ -14,6 +14,7 @@
  --primary-color: #bb86fc;
  --danger-color: #cf6679;
  --warning-color: #ffb74d;
+ --atestado-color: #64b5f6;
  }
 
  body {
@@ -154,10 +155,15 @@
  font-weight: bold;
  }
 
+ .btn-tipo-dia.span-2 {
+ grid-column: span 2;
+ }
+
  .btn-tipo-dia.active[data-tipo="dsr"] { background: #311b92; color: #fff; border-color: var(--primary-color); }
  .btn-tipo-dia.active[data-tipo="feriado"] { background: #e65100; color: #fff; border-color: var(--warning-color); }
  .btn-tipo-dia.active[data-tipo="folga_extra"] { background: #1b5e20; color: #fff; border-color: var(--accent-color); }
  .btn-tipo-dia.active[data-tipo="feriado_folga"] { background: #3e2723; color: #ffe082; border-color: var(--warning-color); }
+ .btn-tipo-dia.active[data-tipo="atestado"] { background: #0d47a1; color: #e3f2fd; border-color: var(--atestado-color); }
 
  .botoes-ponto-grid {
  display: grid;
@@ -206,6 +212,52 @@
  color: #fff;
  padding: 10px;
  border-radius: 6px;
+ }
+
+ .abono-box {
+ margin-top: 12px;
+ background: #18202c;
+ border: 1px solid #2c4a6b;
+ border-radius: 8px;
+ padding: 9px 10px;
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 8px;
+ font-size: 0.82rem;
+ }
+
+ .abono-box label {
+ color: #90caf9;
+ font-weight: bold;
+ flex: 1;
+ }
+
+ .abono-box input {
+ background: #2a2a2a;
+ border: 1px solid #444;
+ color: #fff;
+ padding: 6px 8px;
+ border-radius: 6px;
+ width: 64px;
+ text-align: center;
+ font-size: 0.95rem;
+ }
+
+ .btn-abono {
+ background: #1565c0;
+ color: #fff;
+ border: 1px solid var(--atestado-color);
+ padding: 6px 10px;
+ border-radius: 6px;
+ font-size: 0.8rem;
+ font-weight: bold;
+ cursor: pointer;
+ }
+
+ .btn-abono:active {
+ background: var(--atestado-color);
+ color: #000;
  }
 
  .grid-saldos {
@@ -393,6 +445,8 @@
  .tag-feriado { background: #e65100; color: #fff; }
  .tag-feriado-folga { background: #3e2723; color: #ffe082; border: 1px solid var(--warning-color); }
  .tag-folga { background: #1b5e20; color: #fff; }
+ .tag-atestado { background: #0d47a1; color: #e3f2fd; border: 1px solid var(--atestado-color); }
+ .tag-abono { background: #1565c0; color: #e3f2fd; }
  .tag-turno-info { background: #333; color: #bbb; border: 1px solid #444; }
 
  .rodape-backup {
@@ -458,6 +512,7 @@
     <button class="btn-tipo-dia" data-tipo="feriado" onclick="definirTipoDia('feriado')">🔥 Feriado Trab.</button>
     <button class="btn-tipo-dia" data-tipo="folga_extra" onclick="definirTipoDia('folga_extra')">🎉 Usar Folga Extra</button>
     <button class="btn-tipo-dia" data-tipo="feriado_folga" onclick="definirTipoDia('feriado_folga')">🎄 Feriado (Folga)</button>
+    <button class="btn-tipo-dia span-2" data-tipo="atestado" onclick="definirTipoDia('atestado')">🩺 Atestado (Dia Inteiro)</button>
    </div>
 
    <div class="espelho-dia">
@@ -483,6 +538,12 @@
     </select>
     <input type="text" id="hora-manual" placeholder="00:00" inputmode="numeric" maxlength="5" onkeyup="mascaraHora(this)">
     <button class="btn-ponto" style="padding: 0 15px;" onclick="salvarManual()">Salvar</button>
+   </div>
+
+   <div class="abono-box">
+    <label for="abono-horas">🩺 Atestado de horas (abono):</label>
+    <input type="text" id="abono-horas" placeholder="00:00" inputmode="numeric" maxlength="5" onkeyup="mascaraHora(this)">
+    <button class="btn-abono" onclick="salvarAbono()">Aplicar</button>
    </div>
   </div>
 
@@ -575,7 +636,7 @@
   </div>
 
   <div class="assinatura-projeto">
-   Ponto_Atacadão v2.3 • conta: eduortizata79@gmail.com • Último teste: 25/12/2026
+   Ponto_Atacadão v2.4 • Atualizado em: 01/01/2027
   </div>
 
   <div style="margin-top: 15px; margin-bottom: 15px; text-align: center; border-top: 1px solid #222; padding-top: 15px;">
@@ -601,10 +662,14 @@
   return `${partes[2]}/${partes[1]}/${partes[0]}`;
  }
 
+ function diaSemPonto(tipoDia) {
+  return tipoDia === 'dsr' || tipoDia === 'folga_extra' || tipoDia === 'feriado_folga' || tipoDia === 'atestado';
+ }
+
  function diaEstaEmAberto(m) {
   if (!m) return false;
   let temInicio = !!(m.entrada || m.almSaida || m.almRetorno);
-  return temInicio && !m.saida && m.tipoDia !== 'dsr' && m.tipoDia !== 'folga_extra' && m.tipoDia !== 'feriado_folga';
+  return temInicio && !m.saida && !diaSemPonto(m.tipoDia);
  }
 
  let hojeReal = getHojeLocalIso();
@@ -667,10 +732,13 @@
  function getMarcacoesData(dataIso) {
   let ativoAgora = document.getElementById('select-turno-ativo') ? document.getElementById('select-turno-ativo').value : 'padrao';
   let dados = JSON.parse(localStorage.getItem(`ponto_${dataIso}`)) || {
-   entrada:'', almSaida:'', almRetorno:'', saida:'', tipoDia: 'normal', turnoAtivo: ativoAgora
+   entrada:'', almSaida:'', almRetorno:'', saida:'', tipoDia: 'normal', turnoAtivo: ativoAgora, abonoHoras: ''
   };
   if (!dados.hasOwnProperty('turnoAtivo')) {
    dados.turnoAtivo = ativoAgora;
+  }
+  if (!dados.hasOwnProperty('abonoHoras')) {
+   dados.abonoHoras = '';
   }
   return dados;
  }
@@ -732,8 +800,25 @@
   atualizarPainelCompleto();
  }
 
+ function salvarAbono() {
+  let val = document.getElementById('abono-horas').value.trim();
+  if (val !== '' && val !== '00:00' && val.length !== 5) {
+   alert('Digite o abono no formato 00:00 (ou deixe vazio para limpar).');
+   return;
+  }
+  let m = getMarcacoesData(dataSelecionada);
+  m.abonoHoras = (val === '00:00') ? '' : val;
+  localStorage.setItem(`ponto_${dataSelecionada}`, JSON.stringify(m));
+  atualizarPainelCompleto();
+ }
+
+ function calcularMinutosAbono(m) {
+  if (!m || !m.abonoHoras || m.abonoHoras.length !== 5) return 0;
+  return convMin(m.abonoHoras);
+ }
+
  function calcularMinutosTrabalhados(m) {
-  if (m.tipoDia === 'dsr' || m.tipoDia === 'folga_extra' || m.tipoDia === 'feriado_folga') return 0;
+  if (diaSemPonto(m.tipoDia)) return 0;
   if (!m.entrada || !m.saida) return 0;
 
   let minEnt = convMin(m.entrada);
@@ -779,6 +864,7 @@
   document.getElementById('view-alm-sai').innerText = m.almSaida || '--:--';
   document.getElementById('view-alm-ret').innerText = m.almRetorno || '--:--';
   document.getElementById('view-saida').innerText = m.saida || '--:--';
+  document.getElementById('abono-horas').value = m.abonoHoras || '';
 
   let avisoAberto = document.getElementById('aviso-dia-aberto');
   if (diaEstaEmAberto(m) && dataSelecionada !== getHojeLocalIso()) {
@@ -802,8 +888,9 @@
    if (botaoAtivo) botaoAtivo.classList.add('active');
   }
 
-  let minutesHoje = calcularMinutosTrabalhados(m);
-  document.getElementById('saldo-dia').innerText = minParaString(minutesHoje);
+  let minutosDia = calcularMinutosTrabalhados(m);
+  let abonoDia = diaSemPonto(m.tipoDia) ? 0 : calcularMinutosAbono(m);
+  document.getElementById('saldo-dia').innerText = minParaString(minutosDia + abonoDia);
 
   calcularSaldosEHistorico();
   calcularBancoFolgasGlobal();
@@ -953,6 +1040,7 @@
 
    let m = getMarcacoesData(isoStr);
    let trabalhado = calcularMinutosTrabalhados(m);
+   let abonoMin = diaSemPonto(m.tipoDia) ? 0 : calcularMinutosAbono(m);
 
    let cargaPadraoComum = 480;
    let tId = m.turnoAtivo || 'padrao';
@@ -975,16 +1063,23 @@
    } else if (m.tipoDia === 'feriado_folga') {
     sDia = 0;
     labelExtra = '<span class="tag-status tag-feriado-folga">FERIADO FOLGA</span>';
+   } else if (m.tipoDia === 'atestado') {
+    sDia = 0;
+    labelExtra = '<span class="tag-status tag-atestado">ATESTADO</span>';
    } else if (m.tipoDia === 'feriado') {
     let cargaFeriado = 360;
-    sDia = (m.entrada && m.saida) ? (trabalhado - cargaFeriado) : 0;
+    sDia = (m.entrada && m.saida) ? ((trabalhado + abonoMin) - cargaFeriado) : 0;
     labelExtra = '<span class="tag-status tag-feriado">FERIADO (6h)</span>';
    } else {
     let diaFechado = !!(m.entrada && m.saida);
-    sDia = diaFechado ? (trabalhado - cargaPadraoComum) : 0;
+    sDia = diaFechado ? ((trabalhado + abonoMin) - cargaPadraoComum) : 0;
    }
 
-   let mudouAlgo = m.entrada || m.saida || m.tipoDia !== 'normal';
+   if (abonoMin > 0) {
+    labelExtra += ` <span class="tag-status tag-abono">ABONO ${m.abonoHoras}</span>`;
+   }
+
+   let mudouAlgo = m.entrada || m.saida || m.tipoDia !== 'normal' || abonoMin > 0;
    if (mudouAlgo) {
     saldoAcumulado += sDia;
     let statusAberto = diaEstaEmAberto(m) ? ' <span class="tag-status" style="background:#5d4037;color:#ffb74d;">EM ABERTO</span>' : '';
